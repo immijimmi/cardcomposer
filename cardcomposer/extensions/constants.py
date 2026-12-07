@@ -8,6 +8,9 @@ from .methods import Methods
 
 
 class Constants:
+    # Used to determine the maximal vertical bounds when writing text
+    VERTICAL_CHARS = "ÁÇQ|{lgj,^"
+
     ARITHMETIC_ORDER = (
         {"[]"},
         {"**"}, {"*", "/", "//", "%"}, {"+", "-"},

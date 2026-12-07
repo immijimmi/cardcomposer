@@ -9,6 +9,7 @@ from ..cardface import CardFace
 from ..types import Deferred, Step
 from ..methods import Methods as CardFaceMethods
 from ..enums import GenericKey
+from .constants import Constants
 from ..constants import SpecificationError
 from .methods import Methods
 
@@ -175,8 +176,10 @@ class PresetSteps(Extension):
         font: ImageFont = card_face.resolve_deferred_value(step["font"])
 
         # Optional params
+        vertical_align: Optional[Union[bool, str]] = card_face.resolve_deferred_value(
+            step.get("vertical_align", None)
+        )
         is_position_centre: Optional[bool] = card_face.resolve_deferred_value(step.get("is_position_centre", None))
-        anchor: Optional[str] = card_face.resolve_deferred_value(step.get("anchor", None))
         spacing: Optional[float] = card_face.resolve_deferred_value(step.get("spacing", None))
         align: Optional[str] = card_face.resolve_deferred_value(step.get("align", None))
         direction: Optional[str] = card_face.resolve_deferred_value(step.get("direction", None))
@@ -185,12 +188,12 @@ class PresetSteps(Extension):
         stroke_width: Optional[int] = card_face.resolve_deferred_value(step.get("stroke_width", None))
         stroke_fill = card_face.resolve_deferred_value(step.get("stroke_fill", None))
         embedded_color: Optional[bool] = card_face.resolve_deferred_value(step.get("embedded_color", None))
+        # anchor is not included, as it is redundant after this method's layer manipulations
 
         stroke_width = CardFaceMethods.ensure_int(stroke_width)
 
         draw_text_optional_kwargs = {
             key: value for key, value in {
-                "anchor": anchor,
                 "spacing": spacing,
                 "align": align,
                 "direction": direction,
@@ -211,8 +214,47 @@ class PresetSteps(Extension):
         draw = ImageDraw.Draw(bbox_layer)
         bbox = draw.textbbox(xy=(0, 0), text=text, font=font, **text_bbox_optional_kwargs)
 
-        text_dimensions = (bbox[2] - bbox[0], bbox[3] - bbox[1])
-        text_layer_position = (-bbox[0], -bbox[1])
+        if vertical_align not in {None, False}:
+            if type(vertical_align) is str:
+                text_ref = Constants.VERTICAL_CHARS + vertical_align
+            else:
+                text_ref = Constants.VERTICAL_CHARS
+
+            line_count = len(text.split("\n"))
+            text_ref_lines = "\n".join([text_ref] * line_count)
+
+            vertical_bbox = draw.textbbox(
+                xy=(0, 0),
+                text=text_ref_lines,
+                font=font,
+                **text_bbox_optional_kwargs
+            )
+
+            """
+            Check to see if the actual text falls outside of the bounds of the reference text.
+
+            This may happen if a glyph in the provided text is rendered higher/lower than any glyphs in the reference
+            string, for the current font.
+            If this occurs, provide the glyph in 'vertical_align' to add it to the reference string for this operation.
+            In order for subsequent text writing operations to render at the same vertical alignment, they will also
+            need the glyph provided for their operations.
+            
+            May also happen if an empty string is provided for the text to write, but there is no reason for the user
+            to provide an empty string
+            """
+            if bbox[1] < vertical_bbox[1] or bbox[3] > vertical_bbox[3]:
+                card_face.logger.warning(
+                    f"The vertical bounds for the provided text are outside the expected limits: {text}" +
+                    "\nThis may result in edges being cut off the rendered text." +
+                    " It can be prevented by adding any characters which are drawn unusually high/low in the current" +
+                    " font into 'vertical_align'."
+                )
+
+        else:
+            vertical_bbox = bbox
+
+        text_dimensions = (bbox[2] - bbox[0], vertical_bbox[3] - vertical_bbox[1])
+        text_layer_position = (-bbox[0], -vertical_bbox[1])
 
         # Draw text onto a separate layer first, so it can be manipulated before applying it to the destination
         text_layer = Image.new("RGBA", text_dimensions)
