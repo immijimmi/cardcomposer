@@ -16,9 +16,11 @@ class Constants:
         {"**"}, {"*", "/", "//", "%"}, {"+", "-"},
         {
             "==", "!=", ">", ">=", "<", "<=", "is", "is not",
-            "contains", "in", "not in",
-            "and", "or"
-        }
+            "contains", "in", "not in"
+        },
+        {"and"},
+        {"or"},
+        {"??"}
     )
 
     CALCULATIONS_LOOKUP = {
@@ -74,5 +76,6 @@ class Constants:
         "json.loads": loads,
         "reversed": reversed,
         "inverted_dict": Methods.calc_inverted_dict,
-        "slice": slice
+        "slice": slice,
+        "??": (lambda a, b: a if a is not None else b)
     }
