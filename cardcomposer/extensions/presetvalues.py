@@ -167,7 +167,7 @@ class PresetValues(Extension):
                         any_reduced = True
 
                     elif is_equation(item):
-                        equation_to_reduce[item_index] = reduced(item)
+                        equation_to_reduce[item_index] = reduced(item, do_return_as_list=do_return_as_list)
                         any_reduced = True
                 if any_reduced:
                     return True
