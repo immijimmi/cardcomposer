@@ -157,7 +157,7 @@ class PresetValues(Extension):
 
             return False
 
-        def reduced(equation: list):
+        def reduced(equation: list, do_return_as_list=False):
             def try_single_pass(equation_to_reduce: list) -> bool:
                 # Resolve deferred values and nested equations first
                 any_reduced = False
@@ -196,7 +196,9 @@ class PresetValues(Extension):
             while try_single_pass(equation):
                 pass
 
-            if len(equation) > 1:
+            if do_return_as_list:
+                return equation
+            elif len(equation) > 1:
                 raise ValueError(f"unable to parse remaining arguments in equation: {equation}")
             else:
                 return equation[0]
@@ -205,9 +207,13 @@ class PresetValues(Extension):
         args: Iterable[Union[Deferred, list, float, ArithmeticOperator]] = (
             card_face.resolve_deferred_value(value["args"])
         )
+
+        # Optional params
+        is_list: bool = card_face.resolve_deferred_value(value.get("is_list", False))
+
         args: list = list(args)
 
-        return reduced(args)
+        return reduced(args, do_return_as_list=is_list)
 
     @staticmethod
     def __resolve_seeded_random(value: Deferred, card_face: CardFace) -> float:
